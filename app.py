@@ -11,6 +11,7 @@ import yfinance as yf
 
 from indicators import calc_signals, drop_incomplete_bar, golden_cross, signal_label
 from manual import show_manual
+from research import show_research
 
 # --- 1. ページ基本設定 ---
 st.set_page_config(page_title="極・投資AI司令室(フル機能版)", layout="wide")
@@ -239,7 +240,7 @@ if st.sidebar.button("🔄 キャッシュを消して最新データを取り�
     st.sidebar.success("キャッシュを消去しました。もう一度スキャンしてください。")
 
 # --- 6. タブ構成 ---
-tab1, tab2, tab3, tab4 = st.tabs(["🔍 多角スキャナー & ヒートマップ", "📊 過去検証", "💰 ポートフォリオ", "📖 使い方"])
+tab1, tab2, tab3, tab5, tab4 = st.tabs(["🔍 多角スキャナー & ヒートマップ", "📊 過去検証", "💰 ポートフォリオ", "🏢 企業研究", "📖 使い方"])
 
 # --- 7. タブ1: スキャナー & ヒートマップ ---
 with tab1:
@@ -289,7 +290,7 @@ with tab1:
             results = results.copy()
 
             if not results.empty:
-                results["rank"] = results["判定"].apply(lambda x: 1 if "🔥" in x else (2 if "★" in x else 3))
+                results["rank"] = results["判定"].apply(lambda x: 1 if "◎" in x else (2 if "★" in x else 3))
                 results = results.sort_values(["rank", "騰落率(%)"], ascending=[True, False])
 
                 st.success(f"{len(results)} 件の注目銘柄を検出")
@@ -421,6 +422,21 @@ with tab3:
                 use_container_width=True,
             )
 
-# --- 10. タブ4: 使い方 ---
+# --- 10. タブ: 企業研究 ---
+def cached_fundamentals(ticker: str) -> dict:
+    """スキャナーと同じ保存場所を使い、同じ銘柄を二度取りに行かない"""
+    hit = get_fresh(("fund", ticker), FUND_TTL)
+    if hit is None:
+        hit = fetch_fundamentals(ticker)
+        if hit["complete"]:
+            data_store()[("fund", ticker)] = (time.time(), hit)
+    return hit
+
+
+with tab5:
+    show_research(target_stocks, cached_fundamentals, fmt)
+
+
+# --- 11. タブ: 使い方 ---
 with tab4:
     show_manual()

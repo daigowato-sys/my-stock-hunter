@@ -104,7 +104,7 @@ def signal_label(sig: dict) -> str:
     逆方向の状態で同時にはほぼ成立しないため、「GC かつ MACD」に整理した。
     """
     if sig["gc"] and sig["macd_buy"]:
-        return "🔥最強の買い🔥"
+        return "◎GC＋MACD同時"
     if sig["gc"]:
         return "★GC発生"
     if sig["macd_buy"]:

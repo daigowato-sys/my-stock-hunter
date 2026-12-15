@@ -11,7 +11,7 @@ import yfinance as yf
 from indicators import calc_signals, signal_label
 
 FAIL_ALERT_RATIO = 0.2  # これ以上の割合で取得に失敗したら、LINEで知らせて異常終了にする
-SIGNALS_FILE = "signals/latest.json"  # 最強サインの保存先（Claudeの定期タスクが読む）
+SIGNALS_FILE = "signals/latest.json"  # GC＋MACD同時の銘柄の保存先（Claudeの定期タスクが読む）
 LINE_MAX_CHARS = 4500  # LINEのテキスト上限は5000文字。余裕を持って分割する
 
 
@@ -110,11 +110,11 @@ def run_auto_scan() -> int:
             label = signal_label(s)
             price = round(s["price"], 1)
 
-            if label == "🔥最強の買い🔥":
+            if label == "◎GC＋MACD同時":
                 name = company_name(t)
                 strong_rows.append({"code": t, "name": name, "price": price,
                                     "change_pct": round(s["change_pct"], 2)})
-                found_strong.append(f"🔥最強買🔥 {name}({t})\n価格:{price} (GC+MACD)")
+                found_strong.append(f"◎GC＋MACD同時 {name}({t})\n価格:{price}")
             elif label == "★GC発生":
                 found_normal.append(f"★GC発生 {company_name(t)}({t})\n価格:{price}")
             elif label == "MACD買" and s["change_pct"] > 2.0:  # GCはないが勢いがある
@@ -136,7 +136,7 @@ def run_auto_scan() -> int:
         parts.append(f"⚠️ {len(tickers)}銘柄中{len(errors)}銘柄で株価を取得できませんでした。"
                      "今回の結果は不完全です。GitHub Actionsのログを確認してください。")
     if found_strong:
-        parts.append("【🚨最重要・最強サイン🚨】\n\n" + "\n\n".join(found_strong))
+        parts.append("【◎GC＋MACD同時】\n※過去10年の検証では、買いサインとしての効果は確認できませんでした\n\n" + "\n\n".join(found_strong))
     if found_normal:
         parts.append("【🔔注目サイン】\n\n" + "\n\n".join(found_normal))
 
