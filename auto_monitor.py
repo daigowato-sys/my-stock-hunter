@@ -1,5 +1,8 @@
+import json
 import os
 import sys
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 import requests
@@ -8,6 +11,7 @@ import yfinance as yf
 from indicators import calc_signals, signal_label
 
 FAIL_ALERT_RATIO = 0.2  # これ以上の割合で取得に失敗したら、LINEで知らせて異常終了にする
+SIGNALS_FILE = "signals/latest.json"  # 最強サインの保存先（Claudeの定期タスクが読む）
 LINE_MAX_CHARS = 4500  # LINEのテキスト上限は5000文字。余裕を持って分割する
 
 
@@ -59,6 +63,20 @@ def company_name(ticker: str) -> str:
         return ticker
 
 
+def save_signals(strong: list[dict], bar_date, scanned: int, failed: int) -> None:
+    """最新の結果をファイルに保存する。公開されるので、鍵や個人情報は入れないこと"""
+    os.makedirs(os.path.dirname(SIGNALS_FILE), exist_ok=True)
+    with open(SIGNALS_FILE, "w", encoding="utf-8") as f:
+        json.dump({
+            "generated_at": datetime.now(ZoneInfo("Asia/Tokyo")).isoformat(timespec="seconds"),
+            "bar_date": bar_date.strftime("%Y-%m-%d") if bar_date is not None else None,
+            "scanned": scanned,
+            "failed": failed,
+            "strong": strong,
+        }, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+
+
 def run_auto_scan() -> int:
     try:
         with open("tickers.txt", "r") as f:
@@ -78,6 +96,7 @@ def run_auto_scan() -> int:
         data = pd.DataFrame()
 
     found_strong, found_normal, errors = [], [], []
+    strong_rows = []
     bar_date = None
 
     for t in tickers:
@@ -92,7 +111,10 @@ def run_auto_scan() -> int:
             price = round(s["price"], 1)
 
             if label == "🔥最強の買い🔥":
-                found_strong.append(f"🔥最強買🔥 {company_name(t)}({t})\n価格:{price} (GC+MACD)")
+                name = company_name(t)
+                strong_rows.append({"code": t, "name": name, "price": price,
+                                    "change_pct": round(s["change_pct"], 2)})
+                found_strong.append(f"🔥最強買🔥 {name}({t})\n価格:{price} (GC+MACD)")
             elif label == "★GC発生":
                 found_normal.append(f"★GC発生 {company_name(t)}({t})\n価格:{price}")
             elif label == "MACD買" and s["change_pct"] > 2.0:  # GCはないが勢いがある
@@ -105,6 +127,8 @@ def run_auto_scan() -> int:
         for e in errors:
             print("  ", e)
     too_many_errors = len(errors) >= len(tickers) * FAIL_ALERT_RATIO
+
+    save_signals(strong_rows, bar_date, len(tickers), len(errors))
 
     # メッセージの組み立て
     parts = []
