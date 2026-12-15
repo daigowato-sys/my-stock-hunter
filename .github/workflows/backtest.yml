@@ -2,6 +2,12 @@ name: Signal Backtest
 
 on:
   workflow_dispatch: # 手動実行のみ。LINEは送らない
+    inputs:
+      script:
+        description: 実行する検証
+        type: choice
+        default: run_backtest.py
+        options: [run_backtest.py, run_backtest2.py]
 
 permissions:
   contents: write
@@ -16,12 +22,14 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements-monitor.txt
-      - run: python backtest/run_backtest.py
+      - run: python "backtest/$SCRIPT"
+        env:
+          SCRIPT: ${{ inputs.script }}
       - name: Save result
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add backtest/result.json backtest/result.md
+          git add backtest/*.json backtest/*.md
           git diff --cached --quiet && exit 0
           git commit -m "サインの検証結果を保存"
           git pull --rebase origin "$GITHUB_REF_NAME"
