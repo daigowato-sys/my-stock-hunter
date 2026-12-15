@@ -92,12 +92,12 @@ def annual_results(ticker: str) -> pd.DataFrame:
 
     def row(df, *names):
         for n in names:
-            if n in df.index:
+            if n in df.index and df.loc[n].notna().any():   # 行はあっても中身が空のことがある
                 return df.loc[n].astype(float)
         return pd.Series(dtype=float)
 
     out = pd.DataFrame({
-        "売上高": row(inc, "Total Revenue") / 1e8,
+        "売上高": row(inc, "Total Revenue", "Operating Revenue") / 1e8,
         "純利益": row(inc, "Net Income Common Stockholders", "Net Income") / 1e8,
         "自己資本": row(bal, "Stockholders Equity", "Common Stock Equity") / 1e8,
         "総資産": row(bal, "Total Assets") / 1e8,
