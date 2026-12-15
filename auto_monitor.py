@@ -1,92 +1,130 @@
-import yfinance as yf
+import os
+import sys
+
 import pandas as pd
 import requests
-import os
-import json
+import yfinance as yf
 
-def send_line_push(message):
-    access_token = os.environ.get('LINE_ACCESS_TOKEN')
-    user_id = os.environ.get('LINE_USER_ID')
+from indicators import calc_signals, signal_label
+
+FAIL_ALERT_RATIO = 0.2  # これ以上の割合で取得に失敗したら、LINEで知らせて異常終了にする
+LINE_MAX_CHARS = 4500  # LINEのテキスト上限は5000文字。余裕を持って分割する
+
+
+def send_line_push(messages: list[str]) -> bool:
+    access_token = os.environ.get("LINE_ACCESS_TOKEN")
+    user_id = os.environ.get("LINE_USER_ID")
     if not access_token or not user_id:
         print("エラー: 鍵が見つかりません。GitHub Secretsを確認してください。")
-        return
+        return False
 
-    url = "https://api.line.me/v2/bot/message/push"
-    headers = {"Content-Type": "application/json", "Authorization": f"Bearer {access_token}"}
-    data = {"to": user_id, "messages": [{"type": "text", "text": message}]}
-    
-    response = requests.post(url, headers=headers, data=json.dumps(data))
+    # 1回のpushで送れるのは最大5通
+    payload = {"to": user_id, "messages": [{"type": "text", "text": m} for m in messages[:5]]}
+    try:
+        response = requests.post(
+            "https://api.line.me/v2/bot/message/push",
+            headers={"Authorization": f"Bearer {access_token}"},
+            json=payload,
+            timeout=15,
+        )
+    except requests.RequestException as e:
+        print(f"送信失敗（通信エラー）: {e}")
+        return False
+
     if response.status_code == 200:
         print("LINE送信成功")
-    else:
-        print(f"送信失敗: {response.text}")
+        return True
+    print(f"送信失敗: {response.status_code} {response.text}")
+    return False
 
-def run_auto_scan():
+
+def split_message(text: str, limit: int = LINE_MAX_CHARS) -> list[str]:
+    """長すぎるメッセージを銘柄の区切り（空行）で分割する"""
+    chunks, cur = [], ""
+    for block in text.split("\n\n"):
+        if cur and len(cur) + len(block) + 2 > limit:
+            chunks.append(cur)
+            cur = block
+        else:
+            cur = f"{cur}\n\n{block}" if cur else block
+    if cur:
+        chunks.append(cur)
+    return chunks
+
+
+def company_name(ticker: str) -> str:
     try:
-        with open('tickers.txt', 'r') as f:
-            tickers = [l.strip() for l in f if l.strip()]
-    except:
-        print("tickers.txtが見つかりません。")
-        return
+        return yf.Ticker(ticker).info.get("shortName") or ticker
+    except Exception:
+        return ticker
 
-    found_strong = [] # 最強サイン用
-    found_normal = [] # 通常サイン用
+
+def run_auto_scan() -> int:
+    try:
+        with open("tickers.txt", "r") as f:
+            tickers = [l.strip() for l in f if l.strip()]
+    except FileNotFoundError:
+        print("tickers.txtが見つかりません。")
+        return 1
 
     print(f"{len(tickers)} 銘柄を詳細スキャン中...")
+    try:
+        data = yf.download(tickers, period="100d", group_by="ticker", auto_adjust=True,
+                           threads=True, progress=False)
+    except Exception as e:
+        print(f"株価の一括取得に失敗: {e}")
+        data = None
+    if data is None:
+        data = pd.DataFrame()
+
+    found_strong, found_normal, errors = [], [], []
+    bar_date = None
 
     for t in tickers:
         try:
-            s = yf.Ticker(t)
-            df = s.history(period="100d") # 指標計算用に100日分取得
-            if len(df) < 35: continue
-            
-            close = df['Close']
-            cp = close.iloc[-1]
-            prev_cp = close.iloc[-2]
-            chg = ((cp - prev_cp) / prev_cp) * 100
+            df = data[t].dropna(how="all") if t in data.columns.get_level_values(0) else pd.DataFrame()
+            s = calc_signals(df, t)
+            if s is None:
+                errors.append(f"{t}: データ不足")
+                continue
+            bar_date = s["date"]
+            label = signal_label(s)
+            price = round(s["price"], 1)
 
-            # 1. GC判定 (MA5/MA25)
-            ma5 = close.rolling(5).mean()
-            ma25 = close.rolling(25).mean()
-            is_gc = (ma5.iloc[-2] <= ma25.iloc[-2]) and (ma5.iloc[-1] > ma25.iloc[-1])
+            if label == "🔥最強の買い🔥":
+                found_strong.append(f"🔥最強買🔥 {company_name(t)}({t})\n価格:{price} (GC+MACD)")
+            elif label == "★GC発生":
+                found_normal.append(f"★GC発生 {company_name(t)}({t})\n価格:{price}")
+            elif label == "MACD買" and s["change_pct"] > 2.0:  # GCはないが勢いがある
+                found_normal.append(f"📈MACD買 {company_name(t)}({t})\n価格:{price} (+{s['change_pct']:.1f}%)")
+        except Exception as e:
+            errors.append(f"{t}: {e}")
 
-            # 2. MACD判定
-            ema12 = close.ewm(span=12).mean()
-            ema26 = close.ewm(span=26).mean()
-            macd_line = ema12 - ema26
-            sig_line = macd_line.ewm(span=9).mean()
-            is_macd_buy = (macd_line.iloc[-2] <= sig_line.iloc[-2]) and (macd_line.iloc[-1] > sig_line.iloc[-1])
-
-            # 3. ボリンジャーバンド判定 (-2σ以下か)
-            bb_mid = close.rolling(20).mean()
-            bb_std = close.rolling(20).std()
-            is_bb_low = cp <= (bb_mid.iloc[-1] - bb_std.iloc[-1] * 2)
-
-            name = s.info.get('shortName', t)
-
-            # --- 最強の組み合わせ判定 ---
-            if is_gc and (is_macd_buy or is_bb_low):
-                found_strong.append(f"\n🔥最強買🔥 {name}({t})\n価格:{round(cp,1)} (GC+勢い確認)")
-            elif is_gc:
-                found_normal.append(f"\n★GC発生 {name}({t})\n価格:{round(cp,1)}")
-            elif is_macd_buy and chg > 2.0: # GCはないが勢いがある
-                found_normal.append(f"\n📈MACD買 {name}({t})\n価格:{round(cp,1)}")
-
-        except:
-            continue
+    if errors:
+        print(f"⚠️ {len(errors)}銘柄で失敗:")
+        for e in errors:
+            print("  ", e)
+    too_many_errors = len(errors) >= len(tickers) * FAIL_ALERT_RATIO
 
     # メッセージの組み立て
-    message = ""
+    parts = []
+    if too_many_errors:
+        parts.append(f"⚠️ {len(tickers)}銘柄中{len(errors)}銘柄で株価を取得できませんでした。"
+                     "今回の結果は不完全です。GitHub Actionsのログを確認してください。")
     if found_strong:
-        message += "【🚨最重要・最強サイン🚨】" + "".join(found_strong) + "\n"
-    
+        parts.append("【🚨最重要・最強サイン🚨】\n\n" + "\n\n".join(found_strong))
     if found_normal:
-        message += "\n【🔔注目サイン】" + "".join(found_normal)
+        parts.append("【🔔注目サイン】\n\n" + "\n\n".join(found_normal))
 
-    if message:
-        send_line_push("📊 AI自動監視レポート\n" + message)
-    else:
+    if not parts:
         print("本日、特筆すべきサインはありませんでした。")
+        return 0
+
+    date_str = bar_date.strftime("%m/%d") if bar_date is not None else ""
+    header = f"📊 AI自動監視レポート（{date_str}終値）" if date_str else "📊 AI自動監視レポート"
+    ok = send_line_push(split_message(header + "\n\n" + "\n\n".join(parts)))
+    return 0 if ok and not too_many_errors else 1  # 送信失敗・大量の取得失敗時は GitHub Actions を「失敗」にして気づけるようにする
+
 
 if __name__ == "__main__":
-    run_auto_scan()
+    sys.exit(run_auto_scan())

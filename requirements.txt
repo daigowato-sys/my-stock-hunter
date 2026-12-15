@@ -1,6 +1,8 @@
 streamlit
 yfinance
 pandas
-plotly
-lxml
 numpy
+plotly
+matplotlib
+requests
+lxml
