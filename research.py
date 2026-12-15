@@ -11,13 +11,14 @@ import streamlit as st
 import yfinance as yf
 
 COLORS = ["#0072B2", "#E69F00", "#009E73", "#CC79A7", "#56B4E9"]  # 色覚の違いに配慮した配色
-SEG_COLORS = {"コンテナ船": "#0072B2", "ドライバルク": "#E69F00", "エネルギー": "#009E73",
-              "自動車船": "#CC79A7", "その他・調整": "#B0B0B0"}
+SEG_COLORS = [*COLORS[:4], "#B0B0B0"]  # 最後の「その他・調整」は灰色
 
 INDUSTRIES = {
     "海運（大手3社）": {
         "as_of": "2026年11月発表の中間決算（2026年4〜9月）",
         "companies": {"9101.T": "日本郵船", "9104.T": "商船三井", "9107.T": "川崎汽船"},
+        "segment_title": "上期の経常利益に占める割合。",
+        "fact_note": "※ 商船三井は決算期変更の影響を含む。",
         # 経常利益の内訳（億円）。合計が各社の経常利益と一致するよう、残りを「その他・調整」に入れている
         "segments": {
             "日本郵船": {"コンテナ船": 979, "ドライバルク": 297, "エネルギー": 454, "自動車船": 351, "その他・調整": 51},
@@ -77,6 +78,91 @@ INDUSTRIES = {
             ("川崎汽船 中期経営計画", "https://www.kline.co.jp/ja/news/other/other-20261104.html"),
             ("3社の還元策の比較（財経新聞）", "https://www.zaikei.co.jp/article/20261107/876347.html"),
             ("3社の財務比較（自己資本比率・2026年3月末）", "https://note.com/joyful_salvia128/n/n999dae173f43"),
+        ],
+    },
+    "総合商社（大手5社）": {
+        "as_of": "2026年11月発表の中間決算（2026年4〜9月）",
+        "companies": {"8058.T": "三菱商事", "8031.T": "三井物産", "8001.T": "伊藤忠商事", "8053.T": "住友商事", "8002.T": "丸紅"},
+        "segment_title": "上期の純利益に占める割合。",
+        "fact_note": "※1 資産の売却益などを除いた「基礎収益」は33%増。 ※2 株式分割後の基準。 ※3 ネット有利子負債÷自己資本で計算した値。"
+                     " 1株あたりの配当は株価の水準が違うため、額では比べられない。",
+        # 純利益の内訳（億円）。会社ごとの事業区分を、下の5つに独自にまとめ直したもの
+        #   金属資源: 三菱=金属資源 三井=金属資源 伊藤忠=金属 住友=資源 丸紅=金属
+        #   エネルギー・電力・化学: 三菱=エネルギー&パワー+マテリアル 三井=エネルギー+化学品 伊藤忠=エネルギー・化学品
+        #                           住友=エネルギートランスフォーメーション+化学品・エレクトロニクス・農業 丸紅=エネルギー・化学品+電力・インフラ
+        #   機械・インフラ・金融: 三菱=社会インフラ+モビリティ 三井=モビリティ・デジタル・インフラ 伊藤忠=機械
+        #                         住友=自動車+輸送機・建機+都市総合開発 丸紅=金融・リース・不動産+エアロスペース・モビリティ
+        #   食料・生活・情報: 三菱=食品産業+S.L.C. 三井=ウェルネス 伊藤忠=繊維+食料+住生活+情報・金融+第8
+        #                     住友=コミュニケーション+デジタル・AI+ライフスタイル 丸紅=ライフスタイル+食料・アグリ+情報+次世代事業開発
+        "segments": {
+            "三菱商事": {"金属資源": 1358, "エネルギー・電力・化学": 2186, "機械・インフラ・金融": 1259, "食料・生活・情報": 1217, "その他・調整": 177},
+            "三井物産": {"金属資源": 1397, "エネルギー・電力・化学": 1735, "機械・インフラ・金融": 1537, "食料・生活・情報": 208, "その他・調整": 872},
+            "伊藤忠商事": {"金属資源": 922, "エネルギー・電力・化学": 904, "機械・インフラ・金融": 1237, "食料・生活・情報": 1994, "その他・調整": 748},
+            "住友商事": {"金属資源": 544, "エネルギー・電力・化学": 796, "機械・インフラ・金融": 1054, "食料・生活・情報": 369, "その他・調整": 716},
+            "丸紅": {"金属資源": 894, "エネルギー・電力・化学": 1000, "機械・インフラ・金融": 784, "食料・生活・情報": 643, "その他・調整": 59},
+        },
+        "segment_note": "事業の分け方は会社ごとに違うため、このアプリで5つにまとめ直した大まかな比較。"
+                        "三井物産と伊藤忠の電力事業は、主に「機械・インフラ・金融」に入る。住友商事の鉄鋼は「その他・調整」に含めた。",
+        "facts": pd.DataFrame({
+            "三菱商事": ["6,197億円（+74.2%）", "1兆2,000億円（上方修正）", "125円", "約0.45倍 ※3"],
+            "三井物産": ["5,749億円（+35.7%）", "1兆500億円（上方修正）", "140円", "0.47倍"],
+            "伊藤忠商事": ["5,805億円（+16.0%）※1", "9,500億円（据え置き）", "44円 ※2", "0.52倍"],
+            "住友商事": ["3,479億円（+15.5%）", "6,700億円（上方修正）", "44円（増額）※2", "0.81倍"],
+            "丸紅": ["3,380億円（+10.6%）", "6,300億円（上方修正）", "125円（増額）", "0.46倍"],
+        }, index=["上期の純利益（前年比）", "通期の純利益予想", "年間配当の予想", "ネットDER（2026年9月末）"]),
+        "profiles": {
+            "三菱商事": "LNGと銅が利益の柱。米国のシェールガス会社Aethonを買収した一方、国内の洋上風力3海域からは撤退した。"
+                        "上限1兆円の自社株買いも決めた。",
+            "三井物産": "鉄鉱石とエネルギーに強く、自動車や医療にも広げている。2026年度からの中期計画では、"
+                        "2029年3月期に純利益1.1兆円超、ROE12%超を目標にしている。",
+            "伊藤忠商事": "繊維、食料、情報など、消費者に近い事業が厚い。基礎収益の約85%が非資源。"
+                          "ファミリーマートの担当は今年度から第8カンパニーから食料カンパニーに移り、利益の7割は第8に配分される。",
+            "住友商事": "成長8分野に力を入れ、SCSKの完全子会社化でデジタルを強化。鉄鋼（鋼管）や航空機リースも持つ。"
+                        "ネットDERは5社で最も高い。",
+            "丸紅": "銅などの金属に加え、農業資材や電力に特色がある。中期戦略GC2027では、電力の卸売・小売、"
+                    "航空機の部品・整備、医薬品販売などを「戦略プラットフォーム型事業」として伸ばす。",
+        },
+        "points": [
+            ("増益の中身は「実力」と「一時的な利益」に分けて見る",
+             "商社は資産を売った利益や再評価の利益が大きい。三井物産の増益1,512億円のうち約830億円は、資産の入れ替えや一時的な要因。"
+             "三菱商事の通期予想も、1兆2,000億円のうち2,700億円が一時的な利益。伊藤忠は一時的な利益が減ったのに、"
+             "基礎収益が33%増えて増益になった。",
+             "一時的な利益を除いた基礎的な収益を、今後どの事業で伸ばしていきますか。"),
+            ("どの会社にも「資源の波」があるが、大きさが違う",
+             "銅や原油が上がると利益が増え、下がると減る。伊藤忠以外の4社は、資源高などを受けて通期予想を引き上げた。"
+             "金属資源の割合は丸紅が約26%、三井物産が約24%、三菱商事が約22%、伊藤忠と住友商事が約16%で、規模の小さい丸紅も金属への依存は低くない。",
+             "資源価格が下がったとき、利益を支える事業は何ですか。"),
+            ("電力は「発電所を持つ」から「電気を売買する」へ広がっている",
+             "丸紅は電力の卸売・小売を、伸ばす事業の代表に置いている。ただし上期の電力・インフラの増益には、海外の発電事業の売却益も入っている。"
+             "三菱商事は欧州のEnecoを持つ一方、国内の洋上風力からは撤退した。住友商事も海外の発電資産の入れ替えで利益を出した。",
+             "発電所への投資と、電力の卸売・小売では、求められる力はどう違いますか。"),
+        ],
+        "terms": {
+            "非資源": "食料、機械、小売、ITなど、資源価格に左右されにくい事業",
+            "基礎収益": "資産の売却益や減損など、一時的な損益を除いた利益。会社によって呼び方と計算方法が違う",
+            "ネットDER": "借金から現金を引いた額が、自己資本の何倍か。低いほど借金が少ない",
+            "IPP": "発電所を持ち、作った電気を電力会社などに売る事業者",
+        },
+        "events": [
+            ("2026-01-16", "三菱商事が米シェールガス会社Aethonの買収を発表"),
+            ("2026-02-28", "米国・イスラエルのイラン攻撃でホルムズ海峡が事実上封鎖"),
+            ("2026-04-08", "米国とイランの停戦合意"),
+            ("2026-05-01", "大手5社の通期決算と今期予想が出そろう"),
+            ("2026-09-21", "三菱商事がフィリピンのAyalaへの追加出資を発表"),
+            ("2026-10-21", "三菱商事が米国の銅鉱山の開発を決定"),
+            ("2026-11-02", "住友商事が中間決算を発表、通期予想を上方修正"),
+            ("2026-11-04", "三菱商事・三井物産・伊藤忠・丸紅が中間決算を発表。三菱商事は上限1兆円の自社株買いも発表"),
+        ],
+        "sources": [
+            ("三菱商事 中間決算短信（BigGo）", "https://finance.biggo.jp/news/jpx_tdnet_140120261102563183"),
+            ("三菱商事 企業分析（KabuGraph）", "https://kabugraph.com/articles/mitsubishicorp-8058-analysis"),
+            ("三井物産 決算説明会資料", "https://www.mitsui.com/jp/ja/ir/library/meeting/pdf/ja_273_2q_ppt.pdf"),
+            ("伊藤忠商事 中間決算短信（BigGo）", "https://finance.biggo.jp/news/jpx_tdnet_140120261104563560"),
+            ("伊藤忠商事 決算の解説（株式劇場）", "https://stockexpress.jp/itochu20261104/"),
+            ("住友商事 決算説明会資料", "https://www.sumitomocorp.com/-/media/Files/hq/ir/report/summary/2026/2609Presentation.pdf?sc_lang=ja"),
+            ("丸紅 中間決算短信（BigGo）", "https://finance.biggo.jp/news/jpx_tdnet_140120261104563473"),
+            ("丸紅 統合報告書2026", "https://www.marubeni.com/jp/ir/reports/integrated_report/2026/"),
+            ("5社の通期予想の比較（BigGo）", "https://finance.biggo.jp/news/2409f8d9-3e54-4647-9534-bb512d1cf02e"),
         ],
     },
 }
@@ -140,15 +226,26 @@ def big_moves(close: pd.DataFrame, names: dict, events: list, top: int = 8) -> p
 
 
 # --- 画面 ---
+def show_table(by_company: pd.DataFrame):
+    """列が会社の表。4社以上は会社を縦に並べ、横にスクロールできる表にする（スマホ対策）"""
+    if by_company.shape[1] <= 3:
+        st.table(by_company)
+    else:
+        st.dataframe(by_company.T, use_container_width=True)
+
+
 def show_notes(ind: dict):
     st.caption(f"この部分の数字: {ind['as_of']}。自動では更新されません。")
     st.subheader("ひとことで言うと")
-    for col, (name, text) in zip(st.columns(len(ind["profiles"])), ind["profiles"].items()):
-        col.markdown(f"**{name}**\n\n{text}")
+    items = list(ind["profiles"].items())
+    for i in range(0, len(items), 3):
+        for col, (name, text) in zip(st.columns(3), items[i:i + 3]):
+            col.markdown(f"**{name}**\n\n{text}")
 
     st.subheader("どの事業で稼いでいるか")
     fig = go.Figure()
-    for seg, color in SEG_COLORS.items():
+    segs = list(next(iter(ind["segments"].values())))
+    for seg, color in zip(segs, SEG_COLORS):
         vals = {n: s[seg] for n, s in ind["segments"].items()}
         total = {n: sum(v for v in s.values() if v) for n, s in ind["segments"].items()}
         share = [100 * v / total[n] if v else None for n, v in vals.items()]
@@ -156,12 +253,12 @@ def show_notes(ind: dict):
                     text=[f"{s:.0f}%" if s else "" for s in share], textposition="inside", textangle=0,
                     customdata=[v or 0 for v in vals.values()],
                     hovertemplate="%{y} " + seg + "<br>%{customdata:,}億円（%{x:.1f}%）<extra></extra>")
-    fig.update_layout(barmode="stack", height=270, margin=dict(l=0, r=0, t=10, b=0), xaxis_ticksuffix="%",
+    fig.update_layout(barmode="stack", height=120 + 50 * len(ind["segments"]), margin=dict(l=0, r=0, t=10, b=0), xaxis_ticksuffix="%",
                       yaxis_autorange="reversed", legend=dict(orientation="h", traceorder="normal", y=-0.2))
     st.plotly_chart(fig, use_container_width=True, key="research_segments")
-    st.caption("上期の経常利益に占める割合。" + ind["segment_note"])
-    st.table(ind["facts"])
-    st.caption("※ 商船三井は決算期変更の影響を含む。")
+    st.caption(ind["segment_title"] + ind["segment_note"])
+    show_table(ind["facts"])
+    st.caption(ind["fact_note"])
 
     st.subheader("面接で使える3つの論点")
     for i, (title, body, question) in enumerate(ind["points"], 1):
@@ -198,7 +295,7 @@ def show_live(names: dict, events: list, fundamentals, fmt):
         d = 0 if "億円" in c else 1
         if c != "決算期":
             df[c] = [("—" if v is None or pd.isna(v) else f"{v:,.{d}f}") for v in df[c]]
-    st.table(df.fillna("—").T)
+    show_table(df.fillna("—").T)
     st.caption("Yahoo Financeの数字。ROEは「純利益÷期末の自己資本」で計算した簡易版で、会社の発表とは少しずれます。")
 
     if trends:
