@@ -11,6 +11,7 @@ import streamlit as st
 import yfinance as yf
 
 COLORS = ["#0072B2", "#E69F00", "#009E73", "#CC79A7", "#56B4E9"]  # 色覚の違いに配慮した配色
+UP_COLOR, DOWN_COLOR = "#d73027", "#1a9850"  # app.py と同じ決まり: 赤=増加、緑=減少
 SEG_COLORS = [*COLORS[:4], "#B0B0B0"]  # 最後の「その他・調整」は灰色
 
 INDUSTRIES = {
@@ -165,6 +166,89 @@ INDUSTRIES = {
             ("5社の通期予想の比較（BigGo）", "https://finance.biggo.jp/news/2409f8d9-3e54-4647-9534-bb512d1cf02e"),
         ],
     },
+    "エネルギー（5社）": {
+        "as_of": "2026年10〜11月発表の決算（INPEXは2026年1〜9月、ほかは4〜9月）",
+        "companies": {"1605.T": "INPEX", "5020.T": "ENEOS", "9531.T": "東京ガス", "9532.T": "大阪ガス", "9503.T": "関西電力"},
+        "change_title": "資源高で、どの事業が増えて、どの事業が減ったか",
+        # (会社, 事業, 前年同期からの増減・億円)
+        "changes": [
+            ("INPEX", "イクシスLNG（豪州）", 1198),
+            ("INPEX", "それ以外の合計", -56),
+            ("ENEOS", "石油の精製・販売", 1373),
+            ("ENEOS", "石油・天然ガス開発", 402),
+            ("ENEOS", "電気", -68),
+            ("東京ガス", "海外（米シェールなど）", 303),
+            ("東京ガス", "国内のガス・電力", -229),
+            ("大阪ガス", "海外エネルギー", 154),
+            ("大阪ガス", "国内エネルギー", -422),
+            ("関西電力", "発電・電力販売", -1891),
+            ("関西電力", "送配電", -146),
+        ],
+        "change_note": "主な事業だけを載せた。利益の種類は会社ごとに違う（INPEXは純利益、ENEOSは在庫影響を除く営業利益、"
+                       "ガス2社は営業利益＋持分法損益、関西電力は経常利益）ため、金額の大小より増減の向きを見る。"
+                       "ENEOSの石油の精製・販売は、製油所のトラブルが減ったことも大きい。",
+        "facts": pd.DataFrame({
+            "INPEX": ["4,076億円（+38.9%）※1", "5,500億円（上方修正）", "112円", "60.8%（6月末）"],
+            "ENEOS": ["5,119億円（約7.9倍）※2", "6,150億円（上方修正）", "38円（増額）", "38.9%（6月末）"],
+            "東京ガス": ["990億円（−23.6%）※3", "1,400億円", "120円", "42.4%"],
+            "大阪ガス": ["666億円（−29.8%）", "1,450億円（据え置き）", "130円", "52.3%"],
+            "関西電力": ["1,829億円（−21.4%）※4", "3,100億円（据え置き）", "80円", "36.3%"],
+        }, index=["純利益（前年比）", "通期の純利益予想", "年間配当の予想", "自己資本比率（9月末）"]),
+        "fact_note": "※1 INPEXは12月決算で、1〜9月の数字。 ※2 原油高で在庫の評価額が上がった利益や、JX金属株の売却益833億円を含む。"
+                     " ※3 経常利益は25.2%増。前年にあった特別利益がなくなった影響が大きい。"
+                     " ※4 きんでん株の売却益1,050億円を含む。経常利益は64.6%減。",
+        "profiles": {
+            "INPEX": "石油・天然ガスを掘る会社。1〜9月の純利益の約4分の3を、豪州のイクシスLNGが稼ぐ。"
+                     "次の柱はインドネシアのアバディLNGで、2027年の半ばに投資の最終決定を目指している。",
+            "ENEOS": "石油を精製して売る最大手。シェブロンのアジア燃料油事業の買収を決めた。"
+                     "再生可能エネルギーでは1,118億円の減損を出し、陸上風力の新規開発を止めた。",
+            "東京ガス": "首都圏の都市ガスが基盤。米国のシェールガスを、海外事業の成長の柱にしている。"
+                        "2026〜2028年度の中期計画では、ROE9%を最も重要な目標に置く。",
+            "大阪ガス": "関西の都市ガスが基盤。2026年3月期は、海外エネルギーの利益が国内を上回った。"
+                        "米国のLNG基地とシェールガスが稼ぎ頭。不動産や材料の事業も持つ。",
+            "関西電力": "原子力の割合が高い電力会社。上期は原子力の稼働率が77.2%から62.7%に下がり、燃料費も増えて大きく減益。"
+                        "通信（eo光）や不動産も持つ。",
+        },
+        "points": [
+            ("同じ原油高でも、掘る会社は得をし、買う会社は損をする",
+             "INPEXは高く売れて増益になった。一方、ガス・電力会社は、原料の値上がりが料金に反映されるまで数か月かかるため、その間は利益が減る。"
+             "これを**タイムラグ**と呼ぶ。大阪ガスの経常利益は21.6%減だが、タイムラグを除くと25.8%増だった。"
+             "減益でも、商売が悪くなったとは限らない。",
+             "原料価格の変動に左右されにくい利益を、どう増やしていきますか。"),
+            ("都市ガス会社も「掘る側」に回り、損得を打ち消している",
+             "東京ガスは国内が229億円減った一方、海外が303億円増えた。大阪ガスも海外が154億円増えた。"
+             "自分でガスを掘っていれば、値上がりの損を一部取り戻せる。国内の人口が減るなかで、成長の場を海外に求める意味もある。",
+             "海外の上流事業と国内の安定供給に、人と資金をどう配分していますか。"),
+            ("脱炭素は「進める」から「採算を見て選ぶ」へ",
+             "ENEOSは開発費や金利の上昇を受け、再エネの投資を大きく見直した。INPEXと東京ガスは、当面のつなぎとして天然ガスに力を入れる。"
+             "関西電力は原子力が利益を左右し、稼働率が1%変わると年間で約57億円動く。どの会社も、安定供給・脱炭素・採算の3つの間で選択している。",
+             "安定供給・脱炭素・採算がぶつかったとき、何を優先して判断しますか。"),
+        ],
+        "terms": {
+            "上流・下流": "上流は石油やガスを掘る事業、下流は精製して売る事業",
+            "タイムラグ": "原料価格の変化が、ガスや電気の料金に反映されるまでの時間差。値上がり中は利益が減り、値下がり中は増える",
+            "在庫影響": "原油の値上がりで、安く仕入れた在庫の分だけ利益が増えて見えること。実力を見るときは除く",
+            "FID": "大きな開発を始めるかどうかの、最終的な投資決定",
+        },
+        "events": [
+            ("2026-02-28", "米国・イスラエルのイラン攻撃でホルムズ海峡が事実上封鎖"),
+            ("2026-04-08", "米国とイランの停戦合意"),
+            ("2026-05-14", "ENEOSがシェブロンのアジア燃料油事業の買収を契約"),
+            ("2026-08-07", "INPEXが中間決算を発表、通期予想を上方修正し増配"),
+            ("2026-10-29", "東京ガス・大阪ガス・関西電力が中間決算を発表"),
+            ("2026-11-11", "ENEOSが中間決算を発表。上方修正と再エネの減損"),
+            ("2026-11-12", "INPEXが第3四半期決算を発表、通期予想を上方修正"),
+        ],
+        "sources": [
+            ("INPEX 第3四半期決算の解説（タグの株ブログ）", "https://kabu.tagu-blog.com/inpex-q3-2026-record-profit-dividend-cash-allocation/"),
+            ("INPEX 半期報告書", "https://www.inpex.com/ir/library/upload/securities20260810.pdf"),
+            ("ENEOS 中間決算（マイナビニュース）", "https://news.mynavi.jp/techplus/article/20261113-5310801/"),
+            ("ENEOS 企業分析（KabuGraph）", "https://www.kabugraph.com/articles/eneos-5020-analysis"),
+            ("東京ガス 中間決算短信", "https://www.tokyo-gas.co.jp/news/press/20261029-01.pdf"),
+            ("大阪ガス 中間決算", "https://www.osakagas.co.jp/company/press/pr2026/__icsFiles/afieldfile/2026/10/29/261029_2_2.pdf"),
+            ("関西電力 中間決算", "https://www.kepco.co.jp/corporate/pr/2026/pdf/20261029_3j.pdf"),
+        ],
+    },
 }
 CUSTOM = "自分で選ぶ"
 
@@ -242,6 +326,38 @@ def show_notes(ind: dict):
         for col, (name, text) in zip(st.columns(3), items[i:i + 3]):
             col.markdown(f"**{name}**\n\n{text}")
 
+    if "changes" in ind:
+        show_changes(ind)
+    else:
+        show_segments(ind)
+    show_table(ind["facts"])
+    st.caption(ind["fact_note"])
+
+    st.subheader("面接で使える3つの論点")
+    for i, (title, body, question) in enumerate(ind["points"], 1):
+        with st.expander(f"{i}. {title}", expanded=i == 1):
+            st.markdown(f"{body}\n\n**逆質問の例:** {question}")
+    with st.expander("用語"):
+        st.markdown("\n".join(f"- **{k}**: {v}" for k, v in ind["terms"].items()))
+
+
+def show_changes(ind: dict):
+    """事業ごとの利益の増減（会社の事業が違いすぎて、割合では比べられない業界向け）"""
+    st.subheader(ind["change_title"])
+    rows = ind["changes"]
+    fig = go.Figure(go.Bar(
+        y=[f"<b>{c}</b><br>{b}" for c, b, _ in rows], x=[v for *_, v in rows], orientation="h",
+        marker_color=[UP_COLOR if v > 0 else DOWN_COLOR for *_, v in rows],
+        text=[f"{v:+,}" for *_, v in rows], textposition="outside", cliponaxis=False,
+        hovertemplate="%{y}<br>%{x:+,}億円<extra></extra>"))
+    edge = max(abs(v) for *_, v in rows) * 1.75  # 棒の外に数字を置く余白
+    fig.update_layout(height=30 + 42 * len(rows), margin=dict(l=0, r=0, t=10, b=0), yaxis_autorange="reversed",
+                      xaxis=dict(range=[-edge, edge], showticklabels=False))
+    st.plotly_chart(fig, use_container_width=True, key="research_changes")
+    st.caption("前年の同じ期間と比べて、増えた・減った利益（億円）。" + ind["change_note"])
+
+
+def show_segments(ind: dict):
     st.subheader("どの事業で稼いでいるか")
     fig = go.Figure()
     segs = list(next(iter(ind["segments"].values())))
@@ -257,15 +373,6 @@ def show_notes(ind: dict):
                       yaxis_autorange="reversed", legend=dict(orientation="h", traceorder="normal", y=-0.2))
     st.plotly_chart(fig, use_container_width=True, key="research_segments")
     st.caption(ind["segment_title"] + ind["segment_note"])
-    show_table(ind["facts"])
-    st.caption(ind["fact_note"])
-
-    st.subheader("面接で使える3つの論点")
-    for i, (title, body, question) in enumerate(ind["points"], 1):
-        with st.expander(f"{i}. {title}", expanded=i == 1):
-            st.markdown(f"{body}\n\n**逆質問の例:** {question}")
-    with st.expander("用語"):
-        st.markdown("\n".join(f"- **{k}**: {v}" for k, v in ind["terms"].items()))
 
 
 def show_live(names: dict, events: list, fundamentals, fmt):
@@ -302,11 +409,12 @@ def show_live(names: dict, events: list, fundamentals, fmt):
         st.subheader("純利益の移り変わり（億円）")
         fig = go.Figure()
         for (n, a), c in zip(trends.items(), COLORS):
-            fig.add_bar(x=[d.strftime("%Y/%m期") for d in a.index], y=a["純利益"], name=n, marker_color=c,
+            fig.add_bar(x=[f"{d.year - (d.month <= 3)}年度" for d in a.index], y=a["純利益"], name=n, marker_color=c,
                         hovertemplate="%{x} " + n + "<br>%{y:,.0f}億円<extra></extra>")
         fig.update_layout(barmode="group", height=320, margin=dict(l=0, r=0, t=10, b=0), yaxis_tickformat=",",
                           xaxis=dict(type="category", categoryorder="category ascending"), legend=dict(orientation="h", y=-0.15))
         st.plotly_chart(fig, use_container_width=True, key="research_profit")
+        st.caption("2025年度は、3月決算の会社なら2026年3月期、12月決算の会社なら2025年12月期です。")
 
     try:
         close = year_prices(tuple(names))
