@@ -10,6 +10,8 @@ import plotly.graph_objects as go
 import streamlit as st
 import yfinance as yf
 
+from value_map import show_value_map
+
 COLORS = ["#0072B2", "#E69F00", "#009E73", "#CC79A7", "#56B4E9"]  # 色覚の違いに配慮した配色
 UP_COLOR, DOWN_COLOR = "#d73027", "#1a9850"  # app.py と同じ決まり: 赤=増加、緑=減少
 SEG_COLORS = [*COLORS[:4], "#B0B0B0"]  # 最後の「その他・調整」は灰色
@@ -377,7 +379,7 @@ def show_segments(ind: dict):
 
 def show_live(names: dict, events: list, fundamentals, fmt):
     st.subheader("今の株価と財務")
-    rows, trends, bad = [], {}, []
+    rows, values, trends, bad = [], [], {}, []
     for t, n in names.items():
         try:
             f = fundamentals(t)
@@ -394,6 +396,7 @@ def show_live(names: dict, events: list, fundamentals, fmt):
         except Exception as e:
             bad.append(f"{n}: 業績を取得できません（{e}）")
             extra = {}
+        values.append((n, f.get("per"), f.get("pbr")))
         rows.append({"企業": n, "PER": f.get("per"), "PBR": f.get("pbr"), "配当利回り(%)": f.get("div"), **extra})
     for b in bad:
         st.warning(b)
@@ -404,6 +407,9 @@ def show_live(names: dict, events: list, fundamentals, fmt):
             df[c] = [("—" if v is None or pd.isna(v) else f"{v:,.{d}f}") for v in df[c]]
     show_table(df.fillna("—").T)
     st.caption("Yahoo Financeの数字。ROEは「純利益÷期末の自己資本」で計算した簡易版で、会社の発表とは少しずれます。")
+
+    st.subheader("割安マップ")
+    show_value_map(pd.DataFrame(values, columns=["企業", "PER", "PBR"]), "research")
 
     if trends:
         st.subheader("純利益の移り変わり（億円）")

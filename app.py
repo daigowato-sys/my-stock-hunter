@@ -12,6 +12,7 @@ import yfinance as yf
 from indicators import calc_signals, drop_incomplete_bar, golden_cross, signal_label
 from manual import show_manual
 from research import show_research
+from value_map import show_sector_map
 
 # --- 1. ページ基本設定 ---
 st.set_page_config(page_title="極・投資AI司令室(フル機能版)", layout="wide")
@@ -213,7 +214,7 @@ def run_scan(tickers: list) -> dict:
             "配当(%)": round(f["div"], 2), "安全スコア": float(safety_score(f)) if has_fund else np.nan, "RSI": round(s["rsi"], 1),
             "出来高(倍)": round(s["vol_ratio"], 2),
             "GC": s["gc"], "MACD": s["macd_buy"], "BB": s["bb_low"],
-            "ニュース": f["news"], "概要": f["summary"], "PER": f["per"], "自己資本": f["equity"],
+            "ニュース": f["news"], "概要": f["summary"], "PER": f["per"], "PBR": f["pbr"], "自己資本": f["equity"],
         })
 
     dates = [s["date"] for s in sigs.values()]
@@ -281,6 +282,9 @@ with tab1:
                 )
                 st.plotly_chart(fig, use_container_width=True)
 
+            with st.expander("🗺️ 割安マップ（同じ業種の中でPER・PBR・ROEを比べる）"):
+                show_sector_map(df_res)
+
             # 絞り込み（保存済みの結果に対して行うので再取得は発生しない）
             results = df_res[(df_res["安全スコア"].fillna(0) >= min_safety) & (df_res["配当(%)"].fillna(0) >= min_dividend)]
             if mode == "勢い重視（順張り）":
@@ -299,7 +303,7 @@ with tab1:
                     .style.pipe(updown_gradient, "騰落率(%)")
                     .background_gradient(subset=["安全スコア"], cmap="Greens", vmin=0, vmax=100)
                     .format({"価格": "{:,.1f}", "騰落率(%)": "{:.2f}", "RSI": "{:.1f}", "出来高(倍)": lambda v: fmt(v, 2),
-                             "配当(%)": lambda v: fmt(v, 2), "安全スコア": lambda v: fmt(v, 0), "PER": lambda v: fmt(v), "自己資本": lambda v: fmt(v, suffix="%")}),
+                             "配当(%)": lambda v: fmt(v, 2), "安全スコア": lambda v: fmt(v, 0), "PER": lambda v: fmt(v), "PBR": lambda v: fmt(v, 2), "自己資本": lambda v: fmt(v, suffix="%")}),
                     use_container_width=True,
                 )
 
