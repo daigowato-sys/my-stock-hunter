@@ -7,7 +7,7 @@ on:
         description: 実行する検証
         type: choice
         default: run_backtest.py
-        options: [run_backtest.py, run_backtest2.py]
+        options: [run_backtest.py, run_backtest2.py, run_backtest3.py]
 
 permissions:
   contents: write
