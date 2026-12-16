@@ -7,7 +7,7 @@ on:
         description: 実行する検証
         type: choice
         default: run_backtest.py
-        options: [run_backtest.py, run_backtest2.py, run_backtest3.py]
+        options: [run_backtest.py, run_backtest2.py, run_backtest3.py, check_research.py]
 
 permissions:
   contents: write
@@ -21,7 +21,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -r requirements-monitor.txt
+      - run: pip install -r requirements.txt
       - run: python "backtest/$SCRIPT"
         env:
           SCRIPT: ${{ inputs.script }}
