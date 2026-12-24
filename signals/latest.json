@@ -1,20 +1,14 @@
 {
-  "generated_at": "2026-12-24T12:44:19+09:00",
-  "bar_date": "2026-12-23",
+  "generated_at": "2026-12-24T23:51:56+09:00",
+  "bar_date": "2026-12-24",
   "scanned": 225,
   "failed": 0,
   "strong": [
     {
-      "code": "5411.T",
-      "name": "JFE HOLDINGS INC",
-      "price": 1871.5,
-      "change_pct": 0.38
-    },
-    {
-      "code": "7203.T",
-      "name": "TOYOTA MOTOR CORP",
-      "price": 3595.0,
-      "change_pct": 0.62
+      "code": "1332.T",
+      "name": "NISSUI CORPORATION",
+      "price": 1134.5,
+      "change_pct": 1.07
     }
   ]
 }
