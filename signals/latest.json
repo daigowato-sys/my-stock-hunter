@@ -1,7 +1,14 @@
 {
-  "generated_at": "2026-12-25T12:25:59+09:00",
-  "bar_date": "2026-12-24",
+  "generated_at": "2026-12-25T23:47:28+09:00",
+  "bar_date": "2026-12-25",
   "scanned": 225,
   "failed": 0,
-  "strong": []
+  "strong": [
+    {
+      "code": "7951.T",
+      "name": "YAMAHA CORP",
+      "price": 1355.5,
+      "change_pct": -0.55
+    }
+  ]
 }
