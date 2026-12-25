@@ -1,14 +1,7 @@
 {
-  "generated_at": "2026-12-24T23:51:56+09:00",
+  "generated_at": "2026-12-25T12:25:59+09:00",
   "bar_date": "2026-12-24",
   "scanned": 225,
   "failed": 0,
-  "strong": [
-    {
-      "code": "1332.T",
-      "name": "NISSUI CORPORATION",
-      "price": 1134.5,
-      "change_pct": 1.07
-    }
-  ]
+  "strong": []
 }
