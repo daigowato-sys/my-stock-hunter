@@ -1,14 +1,20 @@
 {
-  "generated_at": "2026-12-29T02:50:54+09:00",
-  "bar_date": "2026-12-25",
+  "generated_at": "2026-12-29T13:59:27+09:00",
+  "bar_date": "2026-12-28",
   "scanned": 225,
   "failed": 0,
   "strong": [
     {
-      "code": "7951.T",
-      "name": "YAMAHA CORP",
-      "price": 1355.5,
-      "change_pct": -0.55
+      "code": "2282.T",
+      "name": "NH FOODS LTD",
+      "price": 2069.0,
+      "change_pct": 0.29
+    },
+    {
+      "code": "2871.T",
+      "name": "NICHIREI CORP",
+      "price": 2600.0,
+      "change_pct": 13.91
     }
   ]
 }
