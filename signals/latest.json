@@ -1,20 +1,7 @@
 {
-  "generated_at": "2026-12-30T00:47:35+09:00",
-  "bar_date": "2026-12-28",
+  "generated_at": "2026-12-30T12:47:05+09:00",
+  "bar_date": "2026-12-29",
   "scanned": 225,
   "failed": 0,
-  "strong": [
-    {
-      "code": "2282.T",
-      "name": "NH FOODS LTD",
-      "price": 2069.0,
-      "change_pct": 0.29
-    },
-    {
-      "code": "2871.T",
-      "name": "NICHIREI CORP",
-      "price": 2600.0,
-      "change_pct": 13.91
-    }
-  ]
+  "strong": []
 }
